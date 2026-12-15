@@ -1,0 +1,7 @@
+/* the light squares behind the right panel */
+.grid-background {
+  background-image:
+    linear-gradient(to right, rgb(0 0 0 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 0 0 / 0.05) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
