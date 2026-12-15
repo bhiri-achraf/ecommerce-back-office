@@ -1,0 +1,673 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6" novalidate>
+  <app-page-header
+    [title]="edit.isEdit() ? 'Edit product' : 'Add new product'"
+    [description]="
+      edit.isEdit()
+        ? 'Change the details, prices, stock and images.'
+        : 'Fill in the details below to add a product to your catalog.'
+    "
+    [badge]="statusLabel()"
+    [crumbs]="[
+      { label: 'Products', link: '/products' },
+      { label: edit.isEdit() ? 'Edit product' : 'Add product' },
+    ]"
+  >
+    <ng-container *ngTemplateOutlet="actions" />
+  </app-page-header>
+
+  <ng-container *ngTemplateOutlet="messages" />
+
+  <app-edit-loading [loading]="edit.loading()" [error]="edit.loadError()" backLink="/products" />
+  @if (edit.ready()) {
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <!-- ───────── main column ───────── -->
+      <div class="flex flex-col gap-6">
+        <app-form-section title="Basic information" description="Name and describe your product.">
+          <div class="flex flex-col gap-1.5">
+            <label for="label" class="field-label">Product name</label>
+            <input
+              id="label"
+              formControlName="label"
+              placeholder="e.g. Classic cotton t-shirt"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('label')"
+            />
+            @if (state.invalid('label')) {
+              <p class="field-error">{{ state.message('label', 'Enter a name.') }}</p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="summary" class="field-label">
+              Summary <span class="font-normal text-stone-400">(optional)</span>
+            </label>
+            <input
+              id="summary"
+              formControlName="summary"
+              placeholder="One line shown under the name"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('summary')"
+            />
+            @if (state.invalid('summary')) {
+              <p class="field-error">{{ state.message('summary', 'At most 255 characters.') }}</p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="description" class="field-label">Description</label>
+            <textarea
+              id="description"
+              rows="5"
+              formControlName="description"
+              class="field-input"
+              placeholder="Describe materials, fit, key features…"
+            ></textarea>
+            <p class="field-hint">Shown on the product page. Keep it clear and scannable.</p>
+          </div>
+        </app-form-section>
+
+        <app-form-section
+          title="Media"
+          description="Up to 8 images, by their address (https://…). The first image is the cover."
+        >
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-row gap-2">
+              <input
+                #imageInput
+                type="url"
+                class="field-input"
+                placeholder="https://…/t-shirt-front.jpg"
+                aria-label="Image URL"
+                [disabled]="images().length >= maxImages"
+                [attr.aria-invalid]="!!imageError()"
+                (keydown.enter)="$event.preventDefault(); addImage(imageInput)"
+              />
+              <button
+                type="button"
+                class="btn-secondary shrink-0"
+                [disabled]="images().length >= maxImages"
+                (click)="addImage(imageInput)"
+              >
+                <app-icon name="plus" class="size-4" /> Add image
+              </button>
+            </div>
+            @if (imageError(); as error) {
+              <p class="field-error">{{ error }}</p>
+            }
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            @for (url of images(); track url; let i = $index) {
+              <figure
+                class="group relative aspect-square overflow-hidden rounded-lg border border-stone-200 bg-stone-50"
+              >
+                <img [src]="url" [alt]="'Image ' + (i + 1)" class="size-full object-cover" />
+                @if (i === 0) {
+                  <span
+                    class="absolute top-2 left-2 rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-white"
+                    >Cover</span
+                  >
+                }
+                <div
+                  class="absolute top-2 right-2 flex flex-row gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+                >
+                  @if (i > 0) {
+                    <button
+                      type="button"
+                      class="rounded-md bg-white/90 px-2 py-1 text-xs font-medium shadow-sm hover:bg-white"
+                      (click)="makeCover(i)"
+                    >
+                      Make cover
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="flex size-7 items-center justify-center rounded-md bg-white/90 shadow-sm hover:bg-white"
+                    [attr.aria-label]="'Remove image ' + (i + 1)"
+                    (click)="removeImage(i)"
+                  >
+                    <app-icon name="trash" class="size-4 text-red-700" />
+                  </button>
+                </div>
+              </figure>
+            }
+            @if (images().length < maxImages) {
+              <div
+                class="flex aspect-square flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-stone-300 text-stone-400"
+              >
+                <app-icon name="image" class="size-7" />
+                <span class="text-xs">{{ images().length }} / {{ maxImages }}</span>
+              </div>
+            }
+          </div>
+        </app-form-section>
+
+        <app-form-section
+          title="Pricing"
+          [description]="
+            variants.length
+              ? 'The tax and discount apply to every variant. Each variant has its own price below.'
+              : 'Set the price and tax for this product.'
+          "
+        >
+          <div class="grid gap-5 sm:grid-cols-3">
+            <div class="flex flex-col gap-1.5">
+              <label for="price" class="field-label"
+                >{{ variants.length ? 'Default price' : 'Price' }} (excl. tax)</label
+              >
+              <div class="input-group">
+                <span>TND</span>
+                <input
+                  id="price"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  placeholder="0.000"
+                  formControlName="price"
+                  [attr.aria-invalid]="state.invalid('price')"
+                />
+              </div>
+              @if (state.invalid('price')) {
+                <p class="field-error">{{ state.message('price', 'Enter a price.') }}</p>
+              }
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="discountRate" class="field-label">Discount</label>
+              <div class="input-group">
+                <span>%</span>
+                <input
+                  id="discountRate"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  placeholder="0"
+                  formControlName="discountRate"
+                  [attr.aria-invalid]="state.invalid('discountRate')"
+                />
+              </div>
+              @if (state.invalid('discountRate')) {
+                <p class="field-error">Between 0 and 100.</p>
+              }
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="tvaRate" class="field-label">TVA</label>
+              <select id="tvaRate" formControlName="tvaRate" class="field-input">
+                @for (rate of tvaRates; track rate) {
+                  <option [ngValue]="rate">{{ rate }} %</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <dl
+            class="grid divide-y divide-stone-200 rounded-lg border border-stone-200 bg-stone-50 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+          >
+            <div class="flex flex-col gap-0.5 px-4 py-3">
+              <dt class="text-xs text-stone-500">Price excl. tax</dt>
+              <dd class="text-sm font-semibold text-stone-900">{{ money(priceHt()) }}</dd>
+            </div>
+            <div class="flex flex-col gap-0.5 px-4 py-3">
+              <dt class="text-xs text-stone-500">Discount · TVA</dt>
+              <dd class="text-sm font-semibold text-stone-900">
+                {{ form.controls.discountRate.value ?? 0 }} % · {{ form.controls.tvaRate.value }} %
+              </dd>
+            </div>
+            <div class="flex flex-col gap-0.5 px-4 py-3">
+              <dt class="text-xs text-stone-500">Customer pays</dt>
+              <dd class="text-sm font-semibold text-stone-900">
+                {{ money(priceTtc(form.controls.price.value)) }}
+              </dd>
+            </div>
+          </dl>
+        </app-form-section>
+
+        <app-form-section title="Inventory" description="Track stock and manage availability.">
+          @if (!variants.length) {
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div class="flex flex-col gap-1.5">
+                <label for="code" class="field-label">SKU</label>
+                <input
+                  id="code"
+                  formControlName="code"
+                  placeholder="TSH-001"
+                  class="field-input uppercase"
+                  [attr.aria-invalid]="state.invalid('code')"
+                />
+                @if (state.invalid('code')) {
+                  <p class="field-error">{{ state.message('code', 'Enter a SKU code.') }}</p>
+                }
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="barcode" class="field-label"
+                  >Barcode (EAN, UPC)
+                  <span class="font-normal text-stone-400">(optional)</span></label
+                >
+                <input
+                  id="barcode"
+                  formControlName="barcode"
+                  placeholder="6191234567890"
+                  class="field-input"
+                />
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="stock" class="field-label">{{
+                  edit.isEdit() ? 'Stock' : 'Starting stock'
+                }}</label>
+                <input
+                  id="stock"
+                  type="number"
+                  min="0"
+                  formControlName="stock"
+                  class="field-input"
+                  [attr.aria-invalid]="state.invalid('stock')"
+                />
+                <p class="field-hint">
+                  {{
+                    edit.isEdit()
+                      ? 'A change is saved as an "adjustment" in the stock history.'
+                      : 'Saved as a "restock" in the stock history.'
+                  }}
+                </p>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="availability" class="field-label">Availability</label>
+                <select id="availability" formControlName="availability" class="field-input">
+                  @for (a of availabilities; track a.value) {
+                    <option [value]="a.value">{{ a.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          } @else {
+            <div class="flex flex-col gap-1.5 sm:max-w-xs">
+              <label for="availability" class="field-label">Availability</label>
+              <select id="availability" formControlName="availability" class="field-input">
+                @for (a of availabilities; track a.value) {
+                  <option [value]="a.value">{{ a.label }}</option>
+                }
+              </select>
+              <p class="field-hint">Each variant has its own SKU and stock in Variants.</p>
+            </div>
+          }
+
+          <div class="option-list">
+            <label class="option-row">
+              <span class="flex flex-col gap-0.5">
+                <span class="text-sm font-medium text-stone-900">Sell this product</span>
+                <span class="text-xs text-stone-500">Turn off to hide it without deleting it.</span>
+              </span>
+              <input type="checkbox" role="switch" class="switch" formControlName="active" />
+            </label>
+            <label class="option-row">
+              <span class="flex flex-col gap-0.5">
+                <span class="text-sm font-medium text-stone-900">Allow backorders</span>
+                <span class="text-xs text-stone-500"
+                  >Let customers buy it when it is out of stock.</span
+                >
+              </span>
+              <input type="checkbox" role="switch" class="switch" formControlName="allowOrder" />
+            </label>
+          </div>
+        </app-form-section>
+
+        <app-form-section
+          title="Variants"
+          description="Add options like color or size when a product comes in several versions."
+        >
+          <button
+            sectionAction
+            type="button"
+            class="btn-secondary shrink-0"
+            [disabled]="!canAddOption()"
+            (click)="addOption()"
+          >
+            <app-icon name="plus" class="size-4" /> Add option
+          </button>
+
+          @if (!attributes().length) {
+            <p class="alert-info">
+              No attribute yet. <a routerLink="/attributes/new" class="link">Create one</a> (Color,
+              Size…) to make variants.
+            </p>
+          }
+
+          @for (option of options(); track $index; let i = $index) {
+            <div
+              class="flex flex-col gap-3 rounded-lg border border-stone-200 p-4 sm:flex-row sm:items-start"
+            >
+              <select
+                class="field-input sm:w-48 sm:shrink-0"
+                [attr.aria-label]="'Option ' + (i + 1)"
+                (change)="chooseAttribute(i, $any($event.target).value)"
+              >
+                <option value="" [selected]="option.attributeId === null">Choose…</option>
+                @for (attribute of freeAttributes(option.attributeId); track attribute.id) {
+                  <option [value]="attribute.id" [selected]="attribute.id === option.attributeId">
+                    {{ attribute.name }}
+                  </option>
+                }
+              </select>
+
+              <div class="flex min-h-11 flex-1 flex-row flex-wrap items-center gap-2">
+                @if (option.attributeId === null) {
+                  <span class="text-sm text-stone-400">Choose an attribute first.</span>
+                } @else if (!option.values.length) {
+                  <span class="text-sm text-stone-400"
+                    >{{ attributeName(option.attributeId) }} has no values yet.</span
+                  >
+                }
+                @for (value of option.values; track value.id) {
+                  <button
+                    type="button"
+                    class="inline-flex cursor-pointer flex-row items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors"
+                    [class]="
+                      option.selected.includes(value.id)
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-stone-200 bg-white text-stone-500 line-through hover:text-stone-900'
+                    "
+                    [attr.aria-pressed]="option.selected.includes(value.id)"
+                    (click)="toggleValue(i, value.id)"
+                  >
+                    @if (value.colorCode) {
+                      <span
+                        class="size-3 rounded-full ring-1 ring-white/50"
+                        [style.background]="value.colorCode"
+                      ></span>
+                    }
+                    {{ value.label }}
+                  </button>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="icon-btn shrink-0 self-end sm:self-auto"
+                [attr.aria-label]="'Remove option ' + (i + 1)"
+                (click)="removeOption(i)"
+              >
+                <app-icon name="trash" class="size-4" />
+              </button>
+            </div>
+          }
+
+          @if (variants.length) {
+            <div
+              class="overflow-x-auto rounded-lg border border-stone-200"
+              formArrayName="variants"
+            >
+              <table class="w-full text-left text-sm">
+                <thead class="bg-stone-50 text-xs text-stone-500">
+                  <tr>
+                    <th class="px-4 py-2.5 font-medium">Variant</th>
+                    <th class="px-4 py-2.5 font-medium">Price (TND)</th>
+                    <th class="px-4 py-2.5 font-medium">Stock</th>
+                    <th class="px-4 py-2.5 font-medium">SKU</th>
+                    <th class="px-4 py-2.5"><span class="sr-only">Remove</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-200">
+                  @for (row of variants.controls; track row.controls.key.value; let i = $index) {
+                    <tr [formGroupName]="i">
+                      <td class="px-4 py-2.5 font-medium whitespace-nowrap text-stone-900">
+                        {{ row.controls.name.value }}
+                      </td>
+                      <td class="px-4 py-2.5">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          formControlName="price"
+                          class="field-input w-28 py-1.5"
+                          [attr.aria-label]="'Price of ' + row.controls.name.value"
+                          [attr.aria-invalid]="
+                            row.controls.price.invalid && row.controls.price.touched
+                          "
+                        />
+                      </td>
+                      <td class="px-4 py-2.5">
+                        <input
+                          type="number"
+                          min="0"
+                          formControlName="stock"
+                          class="field-input w-20 py-1.5"
+                          [attr.aria-label]="'Stock of ' + row.controls.name.value"
+                        />
+                      </td>
+                      <td class="px-4 py-2.5">
+                        <input
+                          formControlName="code"
+                          class="field-input w-44 py-1.5 uppercase"
+                          [attr.aria-label]="'SKU of ' + row.controls.name.value"
+                          [attr.aria-invalid]="
+                            row.controls.code.invalid && row.controls.code.touched
+                          "
+                        />
+                      </td>
+                      <td class="px-4 py-2.5 text-right">
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          [attr.aria-label]="'Remove ' + row.controls.name.value"
+                          (click)="removeVariant(i)"
+                        >
+                          <app-icon name="trash" class="size-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </app-form-section>
+      </div>
+
+      <!-- ───────── side column ───────── -->
+      <div class="flex flex-col gap-6">
+        <app-form-section title="Status">
+          <select formControlName="status" class="field-input" aria-label="Status">
+            @for (s of statuses; track s.value) {
+              <option [value]="s.value">{{ s.label }}</option>
+            }
+          </select>
+          <p class="field-hint">Only active products are shown in the shop.</p>
+        </app-form-section>
+
+        <app-form-section title="Organization">
+          <div class="flex flex-col gap-1.5">
+            <label for="categoryId" class="field-label">Category</label>
+            <select
+              id="categoryId"
+              formControlName="categoryId"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('categoryId')"
+            >
+              <option [ngValue]="null">Select category</option>
+              @for (c of categories(); track c.id) {
+                <option [ngValue]="c.id">{{ c.label }}</option>
+              }
+            </select>
+            @if (state.invalid('categoryId')) {
+              <p class="field-error">{{ state.message('categoryId', 'Choose a category.') }}</p>
+            } @else if (!categories().length) {
+              <p class="field-hint">
+                No category yet: <a routerLink="/categories/new" class="link">add one</a>.
+              </p>
+            }
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="brand" class="field-label">Brand</label>
+            <input
+              id="brand"
+              formControlName="brand"
+              placeholder="e.g. Atelier Sfax"
+              class="field-input"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="tags" class="field-label">Tags</label>
+            <div class="flex flex-col gap-2 rounded-lg border border-stone-300 p-2">
+              @if (selectedTags().length) {
+                <div class="flex flex-row flex-wrap gap-1.5">
+                  @for (tag of selectedTags(); track tag.id) {
+                    <span class="chip">
+                      {{ tag.label }}
+                      <button
+                        type="button"
+                        class="chip-remove"
+                        [attr.aria-label]="'Remove ' + tag.label"
+                        (click)="removeTag(tag.id)"
+                      >
+                        <app-icon name="x" class="size-3" />
+                      </button>
+                    </span>
+                  }
+                </div>
+              }
+              <select
+                id="tags"
+                class="w-full rounded-md px-1 py-1 text-sm text-stone-500 outline-none"
+                (change)="addTag($any($event.target).value); $any($event.target).value = ''"
+              >
+                <option value="">{{ otherTags().length ? 'Add tag' : 'No more tags' }}</option>
+                @for (tag of otherTags(); track tag.id) {
+                  <option [value]="tag.id">{{ tag.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </app-form-section>
+
+        <app-form-section
+          title="Selling units"
+          description="Optional. How the product is counted and sold."
+        >
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="unitId" class="field-label">Unit</label>
+              <select id="unitId" formControlName="unitId" class="field-input">
+                <option [ngValue]="null">None</option>
+                @for (u of units(); track u.id) {
+                  <option [ngValue]="u.id">{{ u.label }} ({{ u.code }})</option>
+                }
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="saleUnitId" class="field-label">Sold by</label>
+              <select id="saleUnitId" formControlName="saleUnitId" class="field-input">
+                <option [ngValue]="null">None</option>
+                @for (u of units(); track u.id) {
+                  <option [ngValue]="u.id">{{ u.label }} ({{ u.code }})</option>
+                }
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="minOrderQty" class="field-label">Minimum order</label>
+            <input
+              id="minOrderQty"
+              type="number"
+              min="1"
+              formControlName="minOrderQty"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('minOrderQty')"
+            />
+            @if (state.invalid('minOrderQty')) {
+              <p class="field-error">At least 1.</p>
+            }
+          </div>
+        </app-form-section>
+
+        <app-form-section
+          title="Search engine listing"
+          description="Preview how this product appears on Google."
+        >
+          <div class="flex flex-col gap-1 rounded-lg border border-stone-200 bg-stone-50 px-4 py-3">
+            <p class="truncate text-xs text-stone-500">
+              yourstore.tn › products › {{ form.controls.slug.value || 'product-slug' }}
+            </p>
+            <p class="truncate text-sm font-medium text-brand-700">
+              {{ form.controls.label.value || 'Product name' }} | Your Store
+            </p>
+            <p class="line-clamp-2 text-xs text-stone-600">
+              {{ form.controls.summary.value || 'The summary is shown here.' }}
+            </p>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="slug" class="field-label">Slug</label>
+            <input
+              id="slug"
+              formControlName="slug"
+              placeholder="product-slug"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('slug')"
+            />
+            @if (state.invalid('slug')) {
+              <p class="field-error">
+                {{ state.message('slug', 'Only a-z, 0-9 and -, like classic-cotton-tshirt.') }}
+              </p>
+            } @else {
+              <p class="field-hint">Made from the name. Used in the product's address.</p>
+            }
+          </div>
+        </app-form-section>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-4 border-t border-stone-200 pt-6">
+      <ng-container *ngTemplateOutlet="messages" />
+      <div class="flex flex-row flex-wrap items-center justify-end gap-2">
+        <ng-container *ngTemplateOutlet="actions" />
+      </div>
+    </div>
+  }
+</form>
+
+<ng-template #actions>
+  <a routerLink="/products" class="btn-ghost">{{ edit.isEdit() ? 'Back' : 'Discard' }}</a>
+  @if (edit.isEdit()) {
+    <!-- the status is chosen in the Status box -->
+    <button
+      type="button"
+      class="btn-dark"
+      [disabled]="state.saving() || !edit.ready()"
+      (click)="save()"
+    >
+      {{ state.saving() ? 'Saving…' : 'Save changes' }}
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="btn-secondary"
+      [disabled]="state.saving()"
+      (click)="saveAs('DRAFT')"
+    >
+      Save as draft
+    </button>
+    <button type="button" class="btn-dark" [disabled]="state.saving()" (click)="saveAs('ACTIVE')">
+      {{ state.saving() ? 'Saving…' : 'Publish product' }}
+    </button>
+  }
+</ng-template>
+
+<ng-template #messages>
+  @if (state.success(); as success) {
+    <p class="alert-success" role="status">{{ success }}</p>
+  }
+  @if (partial(); as product) {
+    <p class="alert-error" role="alert">
+      <span>
+        The product “{{ product.label }}” (#{{ product.id }}) was created, but this part failed:
+        <strong>{{ state.error() }}</strong>. Fix it and save again: only the missing parts are
+        sent.
+      </span>
+    </p>
+  } @else if (state.error(); as error) {
+    <p class="alert-error" role="alert">{{ error }}</p>
+  }
+</ng-template>

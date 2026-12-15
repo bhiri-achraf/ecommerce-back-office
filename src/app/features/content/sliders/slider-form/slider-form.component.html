@@ -1,0 +1,119 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6" novalidate>
+  <app-page-header
+    [title]="edit.isEdit() ? 'Edit slide' : 'Add slide'"
+    description="A big image at the top of the shop's home page."
+    [crumbs]="[
+      { label: 'Sliders', link: '/sliders' },
+      { label: edit.isEdit() ? 'Edit slide' : 'Add slide' },
+    ]"
+  >
+    <a routerLink="/sliders" class="btn-ghost">Cancel</a>
+    <button type="submit" class="btn-dark" [disabled]="state.saving() || !edit.ready()">
+      {{ state.saving() ? 'Saving…' : 'Save slide' }}
+    </button>
+  </app-page-header>
+
+  @if (state.success(); as success) {
+    <p class="alert-success" role="status">{{ success }}</p>
+  }
+  @if (state.error(); as error) {
+    <p class="alert-error" role="alert">{{ error }}</p>
+  }
+
+  <app-edit-loading [loading]="edit.loading()" [error]="edit.loadError()" backLink="/sliders" />
+  @if (edit.ready()) {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="flex flex-col gap-6">
+        <app-form-section title="Image" description="Paste the address of the image (https://…).">
+          <div class="flex flex-col gap-1.5">
+            <label for="imageUrl" class="field-label">Image URL</label>
+            <input
+              id="imageUrl"
+              type="url"
+              formControlName="imageUrl"
+              placeholder="https://…"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('imageUrl')"
+            />
+            @if (state.invalid('imageUrl')) {
+              <p class="field-error">
+                {{ state.message('imageUrl', 'Enter an address that starts with https://') }}
+              </p>
+            }
+          </div>
+
+          <div
+            class="flex aspect-[16/6] items-center justify-center overflow-hidden rounded-lg border border-dashed border-stone-300 bg-stone-50"
+          >
+            @if (form.controls.imageUrl.valid) {
+              <img
+                [src]="form.controls.imageUrl.value"
+                alt="Slide preview"
+                class="size-full object-cover"
+              />
+            } @else {
+              <span class="flex flex-col items-center gap-2 text-stone-400">
+                <app-icon name="image" class="size-8" />
+                <span class="text-sm">The preview shows here</span>
+              </span>
+            }
+          </div>
+        </app-form-section>
+
+        <app-form-section title="Text and link" description="All optional.">
+          <div class="flex flex-col gap-1.5">
+            <label for="title" class="field-label">Title</label>
+            <input
+              id="title"
+              formControlName="title"
+              placeholder="e.g. Summer collection"
+              class="field-input"
+            />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="description" class="field-label">Description</label>
+            <textarea
+              id="description"
+              rows="3"
+              formControlName="description"
+              class="field-input"
+            ></textarea>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="linkUrl" class="field-label">Link</label>
+            <input
+              id="linkUrl"
+              formControlName="linkUrl"
+              placeholder="/categories/summer"
+              class="field-input"
+            />
+            <p class="field-hint">Where a click on the slide goes.</p>
+          </div>
+        </app-form-section>
+      </div>
+
+      <app-form-section title="Visibility">
+        <div class="option-list">
+          <label class="option-row">
+            <span class="flex flex-col gap-0.5">
+              <span class="text-sm font-medium text-stone-900">Visible</span>
+              <span class="text-xs text-stone-500">Shown on the home page.</span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" formControlName="visible" />
+          </label>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="position" class="field-label">Position</label>
+          <input
+            id="position"
+            type="number"
+            min="0"
+            formControlName="position"
+            class="field-input"
+          />
+          <p class="field-hint">Smaller numbers come first.</p>
+        </div>
+      </app-form-section>
+    </div>
+  }
+</form>

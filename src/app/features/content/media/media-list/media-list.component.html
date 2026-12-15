@@ -1,0 +1,90 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns()"
+  title="Media"
+  description="Every image and PDF. Product images are added from the product form."
+  searchPlaceholder="Search product, text, address…"
+  noun="files"
+  nounOne="file"
+  emptyIcon="image"
+  emptyText="Images added to products show here."
+>
+  <ng-container tableFilters>
+    <select #kind class="filter-select" aria-label="Type" (change)="setKind(kind.value)">
+      <option value="">All types</option>
+      <option value="IMAGE">Images</option>
+      <option value="PDF">PDFs</option>
+    </select>
+  </ng-container>
+
+  <ng-template appCell="file" [appCellOf]="table" let-m>
+    <div class="flex flex-row items-center gap-3">
+      @if (m.kind === 'IMAGE') {
+        <img
+          [src]="m.url"
+          alt=""
+          class="size-10 shrink-0 rounded-lg border border-stone-200 object-cover"
+        />
+      } @else {
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-500"
+        >
+          <app-icon name="file" class="size-5" />
+        </span>
+      }
+      <div class="flex min-w-0 flex-col">
+        <span class="font-medium text-stone-900">{{ m.alt || 'No description' }}</span>
+        <a
+          [href]="m.url"
+          target="_blank"
+          rel="noopener"
+          class="max-w-72 truncate text-xs text-stone-500 hover:underline"
+          >{{ m.url }}</a
+        >
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="owner" [appCellOf]="table" let-m>
+    {{ owner(m) }}
+  </ng-template>
+
+  <ng-template appCell="kind" [appCellOf]="table" let-m>
+    <span class="badge badge-stone">{{ m.kind === 'IMAGE' ? 'Image' : 'PDF' }}</span>
+  </ng-template>
+
+  <ng-template appCell="position" [appCellOf]="table" let-m>
+    @if (m.position === 0 && m.productId !== null) {
+      <span class="badge badge-brand">Cover</span>
+    } @else {
+      {{ m.position }}
+    }
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-m>
+    <app-row-menu [label]="'Actions for file ' + (m.alt || m.id)">
+      <a role="menuitem" class="menu-item" [href]="m.url" target="_blank" rel="noopener">
+        <app-icon name="eye" class="size-4" /> Open
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(m)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this file?"
+  [message]="'It is removed from ' + (table.pending() ? owner(table.pending()!) : '') + '.'"
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

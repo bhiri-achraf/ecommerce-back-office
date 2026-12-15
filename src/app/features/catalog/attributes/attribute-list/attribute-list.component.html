@@ -1,0 +1,91 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns"
+  title="Attributes"
+  description="What makes variants: color, size, material…"
+  searchPlaceholder="Search name or value…"
+  noun="attributes"
+  nounOne="attribute"
+  emptyIcon="layers"
+  emptyText="Add Color or Size to make product variants."
+  addLink="/attributes/new"
+  addLabel="Add attribute"
+>
+  <ng-container tableFilters>
+    <select #kind class="filter-select" aria-label="Display" (change)="setKind(kind.value)">
+      <option value="">All displays</option>
+      @for (k of kinds; track k.value) {
+        <option [value]="k.value">{{ k.label }}</option>
+      }
+    </select>
+  </ng-container>
+
+  <ng-template appCell="name" [appCellOf]="table" let-a>
+    <span class="font-medium text-stone-900">{{ a.name }}</span>
+  </ng-template>
+
+  <ng-template appCell="kind" [appCellOf]="table" let-a>
+    <span class="badge badge-brand">{{ kindLabel(a.kind) }}</span>
+  </ng-template>
+
+  <ng-template appCell="values" [appCellOf]="table" let-a>
+    <div class="flex flex-row flex-wrap gap-1">
+      @for (v of a.values; track v.id) {
+        <span class="chip">
+          @if (v.colorCode) {
+            <span
+              class="size-3 rounded-full ring-1 ring-stone-900/10"
+              [style.background]="v.colorCode"
+            ></span>
+          }
+          {{ v.label }}
+        </span>
+      } @empty {
+        <span class="text-stone-400">No values</span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template appCell="position" [appCellOf]="table" let-a>
+    {{ a.position }}
+  </ng-template>
+
+  <ng-template appCell="visible" [appCellOf]="table" let-a>
+    @if (a.visible) {
+      <span class="badge badge-green">Shown</span>
+    } @else {
+      <span class="badge badge-stone">Hidden</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-a>
+    <app-row-menu [label]="'Actions for ' + a.name">
+      <a role="menuitem" class="menu-item" [routerLink]="['/attributes', a.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(a)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this attribute?"
+  [message]="
+    '“' +
+    table.pending()?.name +
+    '” and its values will be deleted. It is refused if a variant uses it.'
+  "
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

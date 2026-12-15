@@ -1,0 +1,116 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns()"
+  title="Reviews"
+  description="New reviews wait here until you approve them."
+  searchPlaceholder="Search customer, product, text…"
+  [noun]="table.filters().approved ? 'approved reviews' : 'reviews to check'"
+  [nounOne]="table.filters().approved ? 'approved review' : 'review to check'"
+  emptyIcon="star"
+  [emptyText]="table.filters().approved ? 'Approved reviews show here.' : 'You are all caught up.'"
+>
+  <ng-container tableFilters>
+    <div class="flex flex-row gap-1 rounded-lg bg-stone-100 p-1" role="group" aria-label="Reviews">
+      <button
+        type="button"
+        class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+        [class]="
+          !table.filters().approved
+            ? 'bg-white text-stone-900 shadow-xs'
+            : 'text-stone-500 hover:text-stone-900'
+        "
+        [attr.aria-pressed]="!table.filters().approved"
+        (click)="showApproved(false)"
+      >
+        To check
+      </button>
+      <button
+        type="button"
+        class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+        [class]="
+          table.filters().approved
+            ? 'bg-white text-stone-900 shadow-xs'
+            : 'text-stone-500 hover:text-stone-900'
+        "
+        [attr.aria-pressed]="table.filters().approved"
+        (click)="showApproved(true)"
+      >
+        Approved
+      </button>
+    </div>
+    <select #rating class="filter-select" aria-label="Rating" (change)="setRating(rating.value)">
+      <option value="">All ratings</option>
+      @for (s of stars; track s) {
+        <option [value]="6 - s">{{ 6 - s }} {{ 6 - s === 1 ? 'star' : 'stars' }}</option>
+      }
+    </select>
+  </ng-container>
+
+  <ng-template appCell="review" [appCellOf]="table" let-r>
+    <div class="flex min-w-64 flex-col gap-0.5">
+      <span class="font-medium text-stone-900">{{ r.title || 'No title' }}</span>
+      @if (r.body) {
+        <span class="line-clamp-2 text-xs text-stone-600">{{ r.body }}</span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template appCell="rating" [appCellOf]="table" let-r>
+    <span class="flex flex-row gap-0.5" [attr.aria-label]="r.rating + ' out of 5'" role="img">
+      @for (s of stars; track s) {
+        <app-icon
+          name="star"
+          class="size-3.5"
+          [filled]="s <= r.rating"
+          [class]="s <= r.rating ? 'text-amber-400' : 'text-stone-300'"
+        />
+      }
+    </span>
+  </ng-template>
+
+  <ng-template appCell="product" [appCellOf]="table" let-r>
+    {{ r.productLabel }}
+  </ng-template>
+
+  <ng-template appCell="customer" [appCellOf]="table" let-r>
+    <div class="flex flex-col gap-1">
+      <span>{{ r.username }}</span>
+      @if (r.verifiedPurchase) {
+        <span class="badge badge-green w-fit">Verified buyer</span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template appCell="createdAt" [appCellOf]="table" let-r>
+    <span class="whitespace-nowrap text-stone-500">{{ r.createdAt | date: 'dd/MM/yyyy' }}</span>
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-r>
+    <app-row-menu [label]="'Actions for the review by ' + r.username">
+      @if (!r.approved) {
+        <button type="button" role="menuitem" class="menu-item" (click)="approve(r)">
+          <app-icon name="check" class="size-4" /> Approve
+        </button>
+      }
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(r)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this review?"
+  [message]="'The review by ' + table.pending()?.username + ' will be deleted for good.'"
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

@@ -1,0 +1,168 @@
+@let table = state();
+
+@if (table.notice(); as notice) {
+  <p class="alert-success" role="status">{{ notice }}</p>
+}
+@if (table.actionError(); as actionError) {
+  <p class="alert-error" role="alert">{{ actionError }}</p>
+}
+
+<section class="card flex flex-col overflow-hidden">
+  <header
+    class="flex flex-col gap-3 border-b border-stone-200 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+  >
+    <div class="flex flex-col gap-0.5">
+      <h1 class="text-lg font-semibold text-stone-900">{{ title() }}</h1>
+      @if (description()) {
+        <p class="text-sm text-stone-500">{{ description() }}</p>
+      }
+    </div>
+    <label class="input-group sm:w-80">
+      <app-icon name="search" class="size-4 text-stone-400" />
+      <input
+        #searchBox
+        type="search"
+        [placeholder]="searchPlaceholder()"
+        [attr.aria-label]="searchPlaceholder()"
+        [value]="table.query()"
+        (input)="table.search(searchBox.value)"
+      />
+    </label>
+  </header>
+
+  <div class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+    <div class="flex flex-row flex-wrap items-center gap-2">
+      <ng-content select="[tableFilters]" />
+    </div>
+    @if (addLink()) {
+      <a [routerLink]="addLink()" class="btn-dark self-start sm:self-auto">
+        <app-icon name="plus" class="size-4" /> {{ addLabel() }}
+      </a>
+    }
+  </div>
+
+  @if (table.error()) {
+    <div class="flex flex-col items-center gap-3 border-t border-stone-200 px-6 py-12 text-center">
+      <p class="alert-error" role="alert">{{ table.error() }}</p>
+      <button type="button" class="btn-secondary" (click)="table.reload()">Try again</button>
+    </div>
+  } @else if (table.loading() && !table.rows().length) {
+    <div
+      class="flex flex-row items-center justify-center gap-3 border-t border-stone-200 px-6 py-16 text-sm text-stone-500"
+    >
+      <span
+        class="size-4 animate-spin rounded-full border-2 border-stone-300 border-t-stone-700"
+      ></span>
+      Loading…
+    </div>
+  } @else if (!table.total() && !table.narrowed()) {
+    <div class="flex flex-col items-center gap-4 border-t border-stone-200 px-6 py-16 text-center">
+      <span class="flex size-12 items-center justify-center rounded-xl bg-stone-100 text-stone-500">
+        <app-icon [name]="emptyIcon()" class="size-6" />
+      </span>
+      <div class="flex flex-col gap-1">
+        <p class="font-semibold text-stone-900">No {{ noun() }} yet</p>
+        <p class="text-sm text-stone-500">{{ emptyText() }}</p>
+      </div>
+      @if (addLink()) {
+        <a [routerLink]="addLink()" class="btn-dark">
+          <app-icon name="plus" class="size-4" /> {{ addLabel() }}
+        </a>
+      }
+    </div>
+  } @else if (!table.total()) {
+    <div class="flex flex-col items-center gap-1 border-t border-stone-200 px-6 py-12 text-center">
+      <p class="font-semibold text-stone-900">Nothing matches</p>
+      <p class="text-sm text-stone-500">Try another word or filter.</p>
+    </div>
+  } @else {
+    <div
+      class="overflow-x-auto transition-opacity"
+      [class.opacity-60]="table.loading()"
+      [attr.aria-busy]="table.loading()"
+    >
+      <table class="data-table">
+        <thead>
+          <tr>
+            @for (column of shown(); track column.key) {
+              <th
+                scope="col"
+                [class]="column.class ?? ''"
+                [class.text-right]="column.align === 'end'"
+                [attr.aria-sort]="ariaSort(column)"
+              >
+                @if (column.sortable) {
+                  <button
+                    type="button"
+                    class="inline-flex cursor-pointer flex-row items-center gap-1 rounded-sm hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none"
+                    [class.text-stone-900]="table.sort()?.key === column.key"
+                    (click)="table.toggleSort(column.key)"
+                  >
+                    {{ column.label }}
+                    <app-icon [name]="sortIcon(column.key)" class="size-3.5" />
+                  </button>
+                } @else if (column.key === 'actions') {
+                  <span class="sr-only">{{ column.label }}</span>
+                } @else {
+                  {{ column.label }}
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of table.rows(); track row.id) {
+            <tr>
+              @for (column of shown(); track column.key) {
+                <td [class]="column.class ?? ''" [class.text-right]="column.align === 'end'">
+                  @if (templates().get(column.key); as cell) {
+                    <ng-container *ngTemplateOutlet="cell; context: { $implicit: row }" />
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (table.total()) {
+    <footer
+      class="flex flex-col gap-3 border-t border-stone-200 px-4 py-3 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+    >
+      <p>Showing {{ table.from() }}–{{ table.to() }} of {{ table.total() }} {{ countNoun() }}</p>
+      <div class="flex flex-row flex-wrap items-center gap-4">
+        <label class="flex flex-row items-center gap-2">
+          Rows per page
+          <select #sizeSelect class="filter-select" (change)="table.setSize(+sizeSelect.value)">
+            @for (size of sizes; track size) {
+              <option [value]="size" [selected]="size === table.size()">{{ size }}</option>
+            }
+          </select>
+        </label>
+        <span class="text-stone-900">Page {{ table.page() + 1 }} of {{ table.pageCount() }}</span>
+        <div class="flex flex-row gap-1">
+          <button
+            type="button"
+            class="icon-btn size-9 border border-stone-200 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Previous page"
+            [disabled]="table.page() === 0"
+            (click)="table.goTo(table.page() - 1)"
+          >
+            <app-icon name="chevron-left" class="size-4" />
+          </button>
+          <button
+            type="button"
+            class="icon-btn size-9 border border-stone-200 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Next page"
+            [disabled]="table.page() + 1 >= table.pageCount()"
+            (click)="table.goTo(table.page() + 1)"
+          >
+            <app-icon name="chevron-right" class="size-4" />
+          </button>
+        </div>
+      </div>
+    </footer>
+  }
+</section>

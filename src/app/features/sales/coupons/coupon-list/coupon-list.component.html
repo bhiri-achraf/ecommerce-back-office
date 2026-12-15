@@ -1,0 +1,89 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns()"
+  title="Coupons"
+  description="Discount codes customers type at checkout."
+  searchPlaceholder="Search code…"
+  noun="coupons"
+  nounOne="coupon"
+  emptyIcon="ticket"
+  emptyText="Create a code like SUMMER10 to give a discount."
+  addLink="/coupons/new"
+  addLabel="Add coupon"
+>
+  <ng-container tableFilters>
+    <select #state class="filter-select" aria-label="Status" (change)="setState(state.value)">
+      <option value="">All coupons</option>
+      @for (s of states; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+  </ng-container>
+
+  <ng-template appCell="code" [appCellOf]="table" let-c>
+    <span class="chip font-mono font-semibold text-stone-900">{{ c.code }}</span>
+  </ng-template>
+
+  <ng-template appCell="discount" [appCellOf]="table" let-c>
+    <span class="font-medium whitespace-nowrap text-stone-900">{{ discount(c) }}</span>
+  </ng-template>
+
+  <ng-template appCell="minSubtotal" [appCellOf]="table" let-c>
+    <span class="whitespace-nowrap">{{ money(c.minSubtotal) }}</span>
+  </ng-template>
+
+  <ng-template appCell="limits" [appCellOf]="table" let-c>
+    <div class="flex flex-col text-xs whitespace-nowrap text-stone-500">
+      <span>{{ c.maxUses ? c.maxUses + ' in total' : 'No total limit' }}</span>
+      <span>{{ c.maxUsesPerUser }} per customer</span>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="endsAt" [appCellOf]="table" let-c>
+    <span class="text-xs whitespace-nowrap text-stone-500">
+      @if (c.startsAt || c.endsAt) {
+        {{ c.startsAt ? (c.startsAt | date: 'dd/MM/yy HH:mm') : 'Now' }} →
+        {{ c.endsAt ? (c.endsAt | date: 'dd/MM/yy HH:mm') : 'No end' }}
+      } @else {
+        Always
+      }
+    </span>
+  </ng-template>
+
+  <ng-template appCell="state" [appCellOf]="table" let-c>
+    <span class="badge" [class]="stateOf(c).badge">{{ stateOf(c).label }}</span>
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-c>
+    <app-row-menu [label]="'Actions for ' + c.code">
+      <a role="menuitem" class="menu-item" [routerLink]="['/coupons', c.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      @if (c.active) {
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+          (click)="table.ask(c)"
+        >
+          <app-icon name="x" class="size-4" /> Turn off
+        </button>
+      }
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Turn off this coupon?"
+  [message]="
+    table.pending()?.code +
+    ' will stop working at checkout. Orders that used it keep their discount.'
+  "
+  confirmLabel="Turn off"
+  (confirm)="deactivate()"
+  (cancel)="table.cancel()"
+/>

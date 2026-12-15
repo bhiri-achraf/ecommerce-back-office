@@ -1,0 +1,112 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6" novalidate>
+  <app-page-header
+    [title]="edit.isEdit() ? 'Edit category' : 'Add category'"
+    description="Categories group your products in the shop menu."
+    [crumbs]="[
+      { label: 'Categories', link: '/categories' },
+      { label: edit.isEdit() ? 'Edit category' : 'Add category' },
+    ]"
+  >
+    <a routerLink="/categories" class="btn-ghost">Cancel</a>
+    <button type="submit" class="btn-dark" [disabled]="state.saving()">
+      {{ state.saving() ? 'Saving…' : 'Save category' }}
+    </button>
+  </app-page-header>
+
+  @if (state.success(); as success) {
+    <p class="alert-success" role="status">{{ success }}</p>
+  }
+  @if (state.error(); as error) {
+    <p class="alert-error" role="alert">{{ error }}</p>
+  }
+
+  <app-edit-loading [loading]="edit.loading()" [error]="edit.loadError()" backLink="/categories" />
+  @if (edit.ready()) {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <app-form-section
+        title="Basic information"
+        description="The name customers see, and its place in the tree."
+      >
+        <div class="flex flex-col gap-1.5">
+          <label for="label" class="field-label">Name</label>
+          <input
+            id="label"
+            formControlName="label"
+            placeholder="e.g. Men's shoes"
+            class="field-input"
+            [attr.aria-invalid]="state.invalid('label')"
+          />
+          @if (state.invalid('label')) {
+            <p class="field-error">{{ state.message('label', 'Enter a name.') }}</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="slug" class="field-label">Slug</label>
+          <div class="input-group">
+            <span>/categories/</span>
+            <input
+              id="slug"
+              formControlName="slug"
+              placeholder="mens-shoes"
+              [attr.aria-invalid]="state.invalid('slug')"
+            />
+          </div>
+          @if (state.invalid('slug')) {
+            <p class="field-error">
+              {{ state.message('slug', 'Only a-z, 0-9 and -, like mens-shoes.') }}
+            </p>
+          } @else {
+            <p class="field-hint">Made from the name. Used in the shop's address.</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="parentId" class="field-label">Parent category</label>
+          <select
+            id="parentId"
+            formControlName="parentId"
+            class="field-input"
+            [attr.aria-invalid]="state.invalid('parentId')"
+          >
+            <option [ngValue]="null">None (top level)</option>
+            @for (option of parents(); track option.id) {
+              <option [ngValue]="option.id">{{ option.label }}</option>
+            }
+          </select>
+          @if (state.invalid('parentId')) {
+            <p class="field-error">{{ state.message('parentId', '') }}</p>
+          }
+        </div>
+      </app-form-section>
+
+      <div class="flex flex-col gap-6">
+        <app-form-section title="Visibility">
+          <div class="option-list">
+            <label class="option-row">
+              <span class="flex flex-col gap-0.5">
+                <span class="text-sm font-medium text-stone-900">Visible in the shop</span>
+                <span class="text-xs text-stone-500"
+                  >Hidden categories stay in the back office.</span
+                >
+              </span>
+              <input type="checkbox" role="switch" class="switch" formControlName="visible" />
+            </label>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="position" class="field-label">Position</label>
+            <input
+              id="position"
+              type="number"
+              min="0"
+              formControlName="position"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('position')"
+            />
+            <p class="field-hint">Smaller numbers come first.</p>
+          </div>
+        </app-form-section>
+      </div>
+    </div>
+  }
+</form>

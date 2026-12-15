@@ -1,0 +1,61 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="flex max-w-3xl flex-col gap-6" novalidate>
+  <app-page-header
+    [title]="edit.isEdit() ? 'Edit tag' : 'Add tag'"
+    description="Tags are short labels customers can filter by: summer, cotton, bestseller…"
+    [crumbs]="[{ label: 'Tags', link: '/tags' }, { label: edit.isEdit() ? 'Edit tag' : 'Add tag' }]"
+  >
+    <a routerLink="/tags" class="btn-ghost">Cancel</a>
+    <button type="submit" class="btn-dark" [disabled]="state.saving() || !edit.ready()">
+      {{ state.saving() ? 'Saving…' : 'Save tag' }}
+    </button>
+  </app-page-header>
+
+  @if (state.success(); as success) {
+    <p class="alert-success" role="status">{{ success }}</p>
+  }
+  @if (state.error(); as error) {
+    <p class="alert-error" role="alert">{{ error }}</p>
+  }
+
+  <app-edit-loading [loading]="edit.loading()" [error]="edit.loadError()" backLink="/tags" />
+  @if (edit.ready()) {
+    <app-form-section title="Tag">
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="label" class="field-label">Name</label>
+          <input
+            id="label"
+            formControlName="label"
+            placeholder="e.g. Summer sale"
+            class="field-input"
+            [attr.aria-invalid]="state.invalid('label')"
+          />
+          @if (state.invalid('label')) {
+            <p class="field-error">{{ state.message('label', 'Enter a name.') }}</p>
+          }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="slug" class="field-label">Slug</label>
+          <input
+            id="slug"
+            formControlName="slug"
+            placeholder="summer-sale"
+            class="field-input"
+            [attr.aria-invalid]="state.invalid('slug')"
+          />
+          @if (state.invalid('slug')) {
+            <p class="field-error">
+              {{ state.message('slug', 'Only a-z, 0-9 and -, like summer-sale.') }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="flex flex-row flex-wrap items-center gap-2 rounded-lg bg-stone-50 px-4 py-3">
+        <span class="text-xs text-stone-500">Preview</span>
+        <span class="chip">{{ form.controls.label.value || 'Summer sale' }}</span>
+      </div>
+    </app-form-section>
+  }
+</form>

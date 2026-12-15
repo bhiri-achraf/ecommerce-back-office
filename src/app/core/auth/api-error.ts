@@ -4,7 +4,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 export function errorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) {
+    if (
+      error.status === 0 ||
+      error.status === 502 ||
+      error.status === 503 ||
+      error.status === 504
+    ) {
       return 'Cannot reach the server. Is the backend running?';
     }
     if (typeof error.error?.detail === 'string') {

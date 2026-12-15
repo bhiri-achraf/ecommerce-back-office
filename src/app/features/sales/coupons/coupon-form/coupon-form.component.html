@@ -1,0 +1,171 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6" novalidate>
+  <app-page-header
+    [title]="edit.isEdit() ? 'Edit coupon' : 'Add coupon'"
+    description="A code customers type at checkout to get a discount."
+    [crumbs]="[
+      { label: 'Coupons', link: '/coupons' },
+      { label: edit.isEdit() ? 'Edit coupon' : 'Add coupon' },
+    ]"
+  >
+    <a routerLink="/coupons" class="btn-ghost">Cancel</a>
+    <button type="submit" class="btn-dark" [disabled]="state.saving() || !edit.ready()">
+      {{ state.saving() ? 'Saving…' : 'Save coupon' }}
+    </button>
+  </app-page-header>
+
+  @if (state.success(); as success) {
+    <p class="alert-success" role="status">{{ success }}</p>
+  }
+  @if (state.error(); as error) {
+    <p class="alert-error" role="alert">{{ error }}</p>
+  }
+
+  <app-edit-loading [loading]="edit.loading()" [error]="edit.loadError()" backLink="/coupons" />
+  @if (edit.ready()) {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="flex flex-col gap-6">
+        <app-form-section title="Discount">
+          <div class="flex flex-col gap-1.5">
+            <label for="code" class="field-label">Code</label>
+            <input
+              id="code"
+              formControlName="code"
+              placeholder="e.g. SUMMER10"
+              class="field-input uppercase"
+              [attr.aria-invalid]="state.invalid('code')"
+            />
+            @if (state.invalid('code')) {
+              <p class="field-error">
+                {{ state.message('code', 'Letters, numbers, - and _ only.') }}
+              </p>
+            }
+          </div>
+
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div class="flex flex-col gap-1.5">
+              <label for="kind" class="field-label">Type</label>
+              <select id="kind" formControlName="kind" class="field-input">
+                <option value="PERCENT">Percentage</option>
+                <option value="FIXED_AMOUNT">Fixed amount</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="value" class="field-label">Value</label>
+              <div class="input-group">
+                <span>{{ form.controls.kind.value === 'PERCENT' ? '%' : 'TND' }}</span>
+                <input
+                  id="value"
+                  type="number"
+                  min="0"
+                  [step]="form.controls.kind.value === 'PERCENT' ? 0.01 : 0.001"
+                  formControlName="value"
+                  [attr.aria-invalid]="state.invalid('value') || form.hasError('percentTooBig')"
+                />
+              </div>
+              @if (form.hasError('percentTooBig')) {
+                <p class="field-error">A percentage can't be above 100.</p>
+              } @else if (state.invalid('value')) {
+                <p class="field-error">{{ state.message('value', 'Enter a value above 0.') }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5 sm:max-w-xs">
+            <label for="minSubtotal" class="field-label">
+              Minimum cart <span class="font-normal text-stone-400">(optional)</span>
+            </label>
+            <div class="input-group">
+              <span>TND</span>
+              <input
+                id="minSubtotal"
+                type="number"
+                min="0"
+                step="0.001"
+                formControlName="minSubtotal"
+              />
+            </div>
+          </div>
+        </app-form-section>
+
+        <app-form-section title="Limits" description="Leave empty for no limit.">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div class="flex flex-col gap-1.5">
+              <label for="maxUses" class="field-label">Total uses</label>
+              <input
+                id="maxUses"
+                type="number"
+                min="1"
+                formControlName="maxUses"
+                class="field-input"
+                [attr.aria-invalid]="state.invalid('maxUses')"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="maxUsesPerUser" class="field-label">Uses per customer</label>
+              <input
+                id="maxUsesPerUser"
+                type="number"
+                min="1"
+                formControlName="maxUsesPerUser"
+                class="field-input"
+                [attr.aria-invalid]="state.invalid('maxUsesPerUser')"
+              />
+            </div>
+          </div>
+        </app-form-section>
+
+        <app-form-section title="Schedule" description="Leave empty to start now and never end.">
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div class="flex flex-col gap-1.5">
+              <label for="startsAt" class="field-label">Starts</label>
+              <input
+                id="startsAt"
+                type="datetime-local"
+                formControlName="startsAt"
+                class="field-input"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="endsAt" class="field-label">Ends</label>
+              <input
+                id="endsAt"
+                type="datetime-local"
+                formControlName="endsAt"
+                class="field-input"
+                [attr.aria-invalid]="form.hasError('endsBeforeStart')"
+              />
+              @if (form.hasError('endsBeforeStart')) {
+                <p class="field-error">Must be after the start.</p>
+              }
+            </div>
+          </div>
+        </app-form-section>
+      </div>
+
+      <div class="flex flex-col gap-6">
+        <app-form-section title="Status">
+          <div class="option-list">
+            <label class="option-row">
+              <span class="flex flex-col gap-0.5">
+                <span class="text-sm font-medium text-stone-900">Active</span>
+                <span class="text-xs text-stone-500">Customers can use it now.</span>
+              </span>
+              <input type="checkbox" role="switch" class="switch" formControlName="active" />
+            </label>
+          </div>
+        </app-form-section>
+
+        <app-form-section title="Summary">
+          <div class="flex flex-col gap-1">
+            <span
+              class="w-fit rounded-md bg-stone-100 px-2 py-0.5 font-mono text-sm font-semibold text-stone-900"
+              >{{ form.controls.code.value.toUpperCase() || 'CODE' }}</span
+            >
+            <p class="text-sm text-stone-600">{{ summary() }}</p>
+          </div>
+        </app-form-section>
+      </div>
+    </div>
+  }
+</form>

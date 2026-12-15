@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -16,6 +16,7 @@ function samePasswords(group: AbstractControl): ValidationErrors | null {
 // Opened from the link in the email: /auth/reset-password?token=...
 // The backend can't do this yet: the page is ready, but doesn't call any API.
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-reset-password',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './reset-password.component.html',

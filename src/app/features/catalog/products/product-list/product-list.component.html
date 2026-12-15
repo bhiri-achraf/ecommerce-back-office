@@ -1,0 +1,155 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns()"
+  title="Products"
+  description="Everything you sell. Archived products stay here, hidden from the shop."
+  searchPlaceholder="Search name, slug, brand…"
+  noun="products"
+  nounOne="product"
+  emptyText="Add your first product to start selling."
+  addLink="/products/new"
+  addLabel="Add product"
+>
+  <ng-container tableFilters>
+    <select #status class="filter-select" aria-label="Status" (change)="setStatus(status.value)">
+      <option value="">All statuses</option>
+      @for (s of statuses; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+    <select
+      #category
+      class="filter-select"
+      aria-label="Category"
+      (change)="setCategory(category.value)"
+    >
+      <option value="">All categories</option>
+      @for (c of categories(); track c.id) {
+        <option [value]="c.id">{{ c.label }}</option>
+      }
+    </select>
+    <select #stock class="filter-select" aria-label="Stock" (change)="setStock(stock.value)">
+      <option value="">Any stock</option>
+      @for (s of stockLevels; track s.value) {
+        <option [value]="s.value">{{ s.label }}</option>
+      }
+    </select>
+  </ng-container>
+
+  <ng-template appCell="label" [appCellOf]="table" let-p>
+    <div class="flex flex-row items-center gap-3">
+      @if (p.coverUrl) {
+        <img
+          [src]="p.coverUrl"
+          alt=""
+          class="size-10 shrink-0 rounded-lg border border-stone-200 object-cover"
+        />
+      } @else {
+        <span
+          class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-400"
+        >
+          <app-icon name="image" class="size-5" />
+        </span>
+      }
+      <div class="flex min-w-0 flex-col">
+        <span class="font-medium text-stone-900">{{ p.label }}</span>
+        <span class="truncate text-xs text-stone-500">{{ p.brand || '/' + p.slug }}</span>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="category" [appCellOf]="table" let-p>
+    <span class="whitespace-nowrap">{{ p.categoryLabel }}</span>
+  </ng-template>
+
+  <ng-template appCell="stock" [appCellOf]="table" let-p>
+    @if (p.skuCount) {
+      <span class="flex flex-row items-center gap-2 whitespace-nowrap">
+        <span class="size-2 rounded-full" [class]="stockOf(p).dot"></span>
+        {{ stockOf(p).label }}
+        <span class="text-xs text-stone-400 tabular-nums">{{ p.stock }}</span>
+      </span>
+    } @else {
+      <!-- nothing to sell yet: counted as out of stock by the filter and the card -->
+      <span class="flex flex-row items-center gap-2 whitespace-nowrap text-stone-500">
+        <span class="size-2 rounded-full bg-red-500"></span>
+        No variants
+      </span>
+    }
+  </ng-template>
+
+  <ng-template appCell="sku" [appCellOf]="table" let-p>
+    @if (p.skuCode) {
+      <span class="font-mono text-xs whitespace-nowrap text-stone-600">
+        {{ p.skuCode }}
+        @if (p.skuCount > 1) {
+          <span class="text-stone-400">+{{ p.skuCount - 1 }}</span>
+        }
+      </span>
+    } @else {
+      <span class="text-stone-400">—</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="price" [appCellOf]="table" let-p>
+    <span class="font-medium whitespace-nowrap text-stone-900 tabular-nums">{{ price(p) }}</span>
+  </ng-template>
+
+  <ng-template appCell="tags" [appCellOf]="table" let-p>
+    <div class="flex flex-row flex-wrap gap-1">
+      @for (tag of p.tags; track tag.id) {
+        <span class="chip">{{ tag.label }}</span>
+      } @empty {
+        <span class="text-stone-400">—</span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template appCell="status" [appCellOf]="table" let-p>
+    @switch (p.status) {
+      @case ('ACTIVE') {
+        <span class="badge badge-green">Active</span>
+      }
+      @case ('DRAFT') {
+        <span class="badge badge-amber">Draft</span>
+      }
+      @default {
+        <span class="badge badge-stone">Archived</span>
+      }
+    }
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-p>
+    <app-row-menu [label]="'Actions for ' + p.label">
+      <a role="menuitem" class="menu-item" [routerLink]="['/products', p.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      @if (p.status !== 'ARCHIVED') {
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+          (click)="table.ask(p)"
+        >
+          <app-icon name="archive" class="size-4" /> Archive
+        </button>
+      }
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Archive this product?"
+  [message]="
+    '“' +
+    table.pending()?.label +
+    '” will be hidden from the shop. Its orders and history are kept.'
+  "
+  confirmLabel="Archive"
+  (confirm)="archive()"
+  (cancel)="table.cancel()"
+/>
