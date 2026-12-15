@@ -1,0 +1,85 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns"
+  title="Categories"
+  description="The tree of your shop menu, in the order customers see it."
+  searchPlaceholder="Search name or slug…"
+  noun="categories"
+  nounOne="category"
+  emptyIcon="folder"
+  emptyText="Categories group your products in the shop menu."
+  addLink="/categories/new"
+  addLabel="Add category"
+>
+  <ng-container tableFilters>
+    <select #filter class="filter-select" aria-label="Show" (change)="show(filter.value)">
+      <option value="">All categories</option>
+      <option value="top">Top level only</option>
+      <option value="visible">Visible</option>
+      <option value="hidden">Hidden</option>
+    </select>
+  </ng-container>
+
+  <ng-template appCell="label" [appCellOf]="table" let-c>
+    <div
+      class="flex flex-row items-center gap-2"
+      [style.padding-left.rem]="indent() ? c.depth * 1.25 : 0"
+    >
+      @if (indent() && c.depth) {
+        <span class="text-stone-300" aria-hidden="true">└</span>
+      }
+      <span class="font-medium text-stone-900">{{ c.label }}</span>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="slug" [appCellOf]="table" let-c>
+    <span class="text-stone-500">{{ c.slug }}</span>
+  </ng-template>
+
+  <ng-template appCell="parent" [appCellOf]="table" let-c>
+    {{ c.parentLabel ?? '—' }}
+  </ng-template>
+
+  <ng-template appCell="position" [appCellOf]="table" let-c>
+    {{ c.position }}
+  </ng-template>
+
+  <ng-template appCell="visible" [appCellOf]="table" let-c>
+    @if (c.visible) {
+      <span class="badge badge-green">Visible</span>
+    } @else {
+      <span class="badge badge-stone">Hidden</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-c>
+    <app-row-menu [label]="'Actions for ' + c.label">
+      <a role="menuitem" class="menu-item" [routerLink]="['/categories', c.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(c)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this category?"
+  [message]="
+    '“' +
+    table.pending()?.label +
+    '” will be deleted. It must have no subcategories and no products.'
+  "
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

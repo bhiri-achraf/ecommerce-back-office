@@ -1,15 +1,19 @@
-import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthService } from '../core/auth/auth.service';
 
 @Component({
   selector: 'app-dashboard',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="text-2xl font-semibold text-gray-900">Hello {{ me()?.username }}</h1>
-    <p class="mt-1 text-sm text-gray-500">{{ me()?.email }}</p>
+    <section class="flex flex-col gap-8">
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold text-stone-900">Hello {{ user()?.username }}</h1>
+        <p class="text-sm text-stone-500">Here is what's happening in your shop.</p>
+      </div>
+    </section>
   `,
 })
 export class DashboardComponent {
-  // GET /api/me: the interceptor adds the token
-  protected readonly me = toSignal(inject(AuthService).me());
+  // loaded once by the admin layout (GET /api/me)
+  protected readonly user = inject(AuthService).user;
 }

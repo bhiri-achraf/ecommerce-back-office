@@ -1,0 +1,130 @@
+<form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6" novalidate>
+  <app-page-header
+    [title]="edit.isEdit() ? 'Edit attribute' : 'Add attribute'"
+    description="An attribute is what makes variants: color, size, material…"
+    [crumbs]="[
+      { label: 'Attributes', link: '/attributes' },
+      { label: edit.isEdit() ? 'Edit attribute' : 'Add attribute' },
+    ]"
+  >
+    <a routerLink="/attributes" class="btn-ghost">Cancel</a>
+    <button type="submit" class="btn-dark" [disabled]="state.saving()">
+      {{ state.saving() ? 'Saving…' : 'Save attribute' }}
+    </button>
+  </app-page-header>
+
+  @if (state.success(); as success) {
+    <p class="alert-success" role="status">{{ success }}</p>
+  }
+  @if (state.error(); as error) {
+    <p class="alert-error" role="alert">{{ error }}</p>
+  }
+
+  <app-edit-loading [loading]="edit.loading()" [error]="edit.loadError()" backLink="/attributes" />
+  @if (edit.ready()) {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="flex flex-col gap-6">
+        <app-form-section title="Basic information">
+          <div class="flex flex-col gap-1.5">
+            <label for="name" class="field-label">Name</label>
+            <input
+              id="name"
+              formControlName="name"
+              placeholder="e.g. Color"
+              class="field-input"
+              [attr.aria-invalid]="state.invalid('name')"
+            />
+            @if (state.invalid('name')) {
+              <p class="field-error">{{ state.message('name', 'Enter a name.') }}</p>
+            }
+          </div>
+
+          <fieldset class="flex flex-col gap-1.5">
+            <legend class="field-label pb-1.5">Display</legend>
+            <div class="grid gap-3 sm:grid-cols-2">
+              @for (kind of kinds; track kind.value) {
+                <label
+                  class="flex cursor-pointer flex-row items-start gap-3 rounded-lg border border-stone-200 px-4 py-3 transition-colors has-checked:border-ink has-checked:bg-stone-50"
+                >
+                  <input
+                    type="radio"
+                    formControlName="kind"
+                    [value]="kind.value"
+                    class="mt-1 accent-stone-900"
+                  />
+                  <span class="flex flex-col gap-0.5">
+                    <span class="text-sm font-medium text-stone-900">{{ kind.label }}</span>
+                    <span class="text-xs text-stone-500">{{ kind.hint }}</span>
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        </app-form-section>
+
+        <app-form-section
+          title="Values"
+          description="Type a value and press Enter. You can add more later."
+        >
+          <div
+            class="flex flex-row flex-wrap items-center gap-2 rounded-lg border border-stone-300 px-3 py-2 focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-600/15"
+          >
+            @for (value of values(); track value.label; let i = $index) {
+              <span class="chip">
+                @if (form.controls.kind.value === 'COLOR') {
+                  <input
+                    type="color"
+                    class="size-4 cursor-pointer rounded-sm border-0 bg-transparent p-0"
+                    [value]="value.colorCode"
+                    [attr.aria-label]="'Color of ' + value.label"
+                    (input)="setColor(i, $any($event.target).value)"
+                  />
+                }
+                {{ value.label }}
+                <button
+                  type="button"
+                  class="chip-remove"
+                  [attr.aria-label]="'Remove ' + value.label"
+                  (click)="removeValue(i)"
+                >
+                  <app-icon name="x" class="size-3" />
+                </button>
+              </span>
+            }
+            <input
+              #valueInput
+              class="min-w-32 flex-1 py-1 text-sm outline-none placeholder:text-stone-400"
+              placeholder="Add value"
+              aria-label="New value"
+              (keydown.enter)="$event.preventDefault(); addValue(valueInput)"
+              (blur)="addValue(valueInput)"
+            />
+          </div>
+        </app-form-section>
+      </div>
+
+      <app-form-section title="Visibility">
+        <div class="option-list">
+          <label class="option-row">
+            <span class="flex flex-col gap-0.5">
+              <span class="text-sm font-medium text-stone-900">Visible in filters</span>
+              <span class="text-xs text-stone-500">Customers can filter products by it.</span>
+            </span>
+            <input type="checkbox" role="switch" class="switch" formControlName="visible" />
+          </label>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="position" class="field-label">Position</label>
+          <input
+            id="position"
+            type="number"
+            min="0"
+            formControlName="position"
+            class="field-input"
+          />
+          <p class="field-hint">Smaller numbers come first.</p>
+        </div>
+      </app-form-section>
+    </div>
+  }
+</form>

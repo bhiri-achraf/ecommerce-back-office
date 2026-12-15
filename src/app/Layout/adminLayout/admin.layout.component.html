@@ -1,23 +1,292 @@
-<div class="min-h-dvh bg-gray-50">
-  <header class="flex items-center justify-between border-b border-gray-200 bg-white px-6 py-3">
-    <div class="flex items-center gap-2.5">
-      <span
-        class="flex size-8 items-center justify-center rounded-lg bg-gray-900 text-sm font-semibold text-white"
-        >B</span
-      >
-      <span class="text-sm font-medium text-gray-900">Back Office</span>
-      <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{{ role }}</span>
-    </div>
-    <button
-      type="button"
-      (click)="logout()"
-      class="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
-    >
-      Log out
-    </button>
-  </header>
+<!--
+  data-collapsed on the root drives the collapsed styles with Tailwind's group-data variant:
+  lg:group-data-[collapsed=true]/shell:w-18. It only applies from lg; below, the sidebar is a drawer.
+-->
+<div class="group/shell flex min-h-dvh flex-col bg-stone-50" [attr.data-collapsed]="collapsed()">
+  <a
+    href="#main"
+    class="sr-only z-50 rounded-lg bg-white px-4 py-2 text-sm font-medium shadow focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+    >Skip to content</a
+  >
 
-  <main class="p-6">
-    <router-outlet />
-  </main>
+  <!-- mobile backdrop -->
+  @if (mobileOpen()) {
+    <div
+      class="fixed inset-0 z-30 bg-ink/40 backdrop-blur-[2px] motion-safe:animate-fade lg:hidden"
+      aria-hidden="true"
+      (click)="mobileOpen.set(false)"
+    ></div>
+  }
+
+  <!-- ───────── Sidebar ───────── -->
+  <aside
+    id="app-sidebar"
+    class="sidebar fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-stone-200 bg-white lg:translate-x-0 lg:group-data-[collapsed=true]/shell:w-18"
+    [class.-translate-x-full]="!mobileOpen()"
+    aria-label="Main"
+  >
+    <div
+      class="flex h-16 shrink-0 flex-row items-center gap-3 border-b border-stone-200 px-4 lg:group-data-[collapsed=true]/shell:justify-center lg:group-data-[collapsed=true]/shell:px-0"
+    >
+      <a
+        routerLink="/dashboard"
+        class="flex flex-row items-center gap-3 rounded-lg focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none"
+      >
+        <span
+          class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ink text-sm font-semibold text-white"
+          aria-hidden="true"
+          >B</span
+        >
+        <span class="flex flex-col lg:group-data-[collapsed=true]/shell:sr-only">
+          <span class="text-sm font-semibold text-stone-900">Back Office</span>
+          <span class="text-xs text-stone-500">Shop admin</span>
+        </span>
+      </a>
+      <button
+        type="button"
+        class="icon-btn ml-auto lg:hidden"
+        aria-label="Close menu"
+        (click)="mobileOpen.set(false)"
+      >
+        <app-icon name="x" class="size-5" />
+      </button>
+    </div>
+
+    <nav class="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-4">
+      @for (section of menu; track section.title) {
+        <div class="flex flex-col gap-1">
+          <p
+            class="px-3 pb-1 text-[11px] font-semibold tracking-[0.14em] text-stone-400 uppercase lg:group-data-[collapsed=true]/shell:sr-only"
+          >
+            {{ section.title }}
+          </p>
+
+          <ul class="flex flex-col gap-1">
+            @for (item of section.items; track item.label) {
+              <li class="flex flex-col gap-1">
+                @if (isGroup(item)) {
+                  <button
+                    type="button"
+                    class="nav-link"
+                    [class.text-stone-900]="isGroupActive(item)"
+                    [class.is-active]="isGroupActive(item) && collapsed()"
+                    [attr.aria-expanded]="isOpen(item)"
+                    [attr.title]="collapsed() ? item.label : null"
+                    (click)="toggleGroup(item)"
+                  >
+                    <app-icon [name]="item.icon" class="size-5" />
+                    <span class="flex-1 truncate lg:group-data-[collapsed=true]/shell:sr-only">{{
+                      item.label
+                    }}</span>
+                    <app-icon
+                      name="chevron-down"
+                      class="size-4 text-stone-400 transition-transform duration-150 lg:group-data-[collapsed=true]/shell:hidden"
+                      [class.rotate-180]="isOpen(item)"
+                    />
+                  </button>
+
+                  @if (isOpen(item)) {
+                    <ul
+                      class="ml-5 flex flex-col gap-0.5 border-l border-stone-200 pl-3 lg:group-data-[collapsed=true]/shell:hidden"
+                    >
+                      @for (child of item.children; track child.path) {
+                        <li>
+                          <a
+                            class="sub-link"
+                            [routerLink]="child.path"
+                            routerLinkActive="is-active"
+                            [routerLinkActiveOptions]="{ exact: true }"
+                            ariaCurrentWhenActive="page"
+                            >{{ child.label }}</a
+                          >
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <a
+                    class="nav-link"
+                    [routerLink]="item.path"
+                    routerLinkActive="is-active"
+                    ariaCurrentWhenActive="page"
+                    [attr.title]="collapsed() ? item.label : null"
+                  >
+                    <app-icon [name]="item.icon" class="size-5" />
+                    <span class="truncate lg:group-data-[collapsed=true]/shell:sr-only">{{
+                      item.label
+                    }}</span>
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+
+    <!-- the user, at the bottom of the sidebar -->
+    <div class="relative shrink-0 border-t border-stone-200 p-3" data-menu>
+      <button
+        type="button"
+        class="flex w-full cursor-pointer flex-row items-center gap-3 rounded-lg p-2 text-left transition-colors duration-150 hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none lg:group-data-[collapsed=true]/shell:justify-center"
+        [attr.aria-expanded]="openMenu() === 'user-side'"
+        [attr.aria-label]="'Account menu for ' + displayName()"
+        (click)="toggleMenu('user-side')"
+      >
+        <span
+          class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800"
+          >{{ initials() }}</span
+        >
+        <span class="flex min-w-0 flex-1 flex-col lg:group-data-[collapsed=true]/shell:sr-only">
+          <span class="truncate text-sm font-semibold text-stone-900">{{ displayName() }}</span>
+          <span class="truncate text-xs text-stone-500">{{ user()?.email }}</span>
+        </span>
+        <app-icon
+          name="chevrons-up-down"
+          class="size-4 text-stone-400 lg:group-data-[collapsed=true]/shell:hidden"
+        />
+      </button>
+
+      @if (openMenu() === 'user-side') {
+        <div
+          class="absolute bottom-full left-3 z-30 mb-2 flex w-60 origin-bottom-left flex-col gap-1 rounded-xl border border-stone-200 bg-white p-1.5 shadow-lg shadow-stone-900/10 motion-safe:animate-pop"
+        >
+          <ng-container *ngTemplateOutlet="userMenu" />
+        </div>
+      }
+    </div>
+  </aside>
+
+  <!-- ───────── Content column ───────── -->
+  <div
+    class="content flex min-h-dvh flex-1 flex-col lg:pl-64 lg:group-data-[collapsed=true]/shell:pl-18"
+  >
+    <header
+      class="sticky top-0 z-20 flex h-16 shrink-0 flex-row items-center gap-3 border-b border-stone-200 bg-white/85 px-3 backdrop-blur sm:px-5"
+    >
+      <button
+        type="button"
+        class="icon-btn"
+        aria-controls="app-sidebar"
+        aria-label="Toggle sidebar"
+        (click)="toggleSidebar()"
+      >
+        <app-icon name="menu" class="size-5 lg:hidden" />
+        <app-icon name="panel-left" class="size-5 max-lg:hidden" />
+      </button>
+
+      <div class="ml-auto flex flex-row items-center gap-2">
+        <!-- search -->
+        <label
+          class="hidden h-10 w-72 flex-row items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 text-stone-400 transition-colors focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-600/15 md:flex"
+        >
+          <app-icon name="search" class="size-4" />
+          <input
+            id="global-search"
+            type="search"
+            placeholder="Type to search…"
+            class="min-w-0 flex-1 bg-transparent text-sm text-stone-900 outline-none placeholder:text-stone-400"
+          />
+          <kbd
+            class="rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[11px] text-stone-500"
+            >Ctrl K</kbd
+          >
+        </label>
+
+        <!-- notifications -->
+        <div class="relative" data-menu>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Notifications"
+            [attr.aria-expanded]="openMenu() === 'notifications'"
+            (click)="toggleMenu('notifications')"
+          >
+            <app-icon name="bell" class="size-5" />
+          </button>
+          @if (openMenu() === 'notifications') {
+            <div class="dropdown flex w-[min(22rem,calc(100vw-1.5rem))] flex-col">
+              <h2 class="border-b border-stone-100 px-4 py-3 text-sm font-semibold text-stone-900">
+                Notifications
+              </h2>
+              <div class="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                <app-icon name="check" class="size-6 text-brand-600" />
+                <p class="text-sm text-stone-600">You're all caught up.</p>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- user -->
+        <div class="relative" data-menu>
+          <button
+            type="button"
+            class="flex size-10 cursor-pointer items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800 transition-shadow hover:ring-4 hover:ring-brand-100 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none"
+            [attr.aria-expanded]="openMenu() === 'user-top'"
+            [attr.aria-label]="'Account menu for ' + displayName()"
+            (click)="toggleMenu('user-top')"
+          >
+            {{ initials() }}
+          </button>
+          @if (openMenu() === 'user-top') {
+            <div class="dropdown flex w-60 flex-col gap-1 p-1.5">
+              <ng-container *ngTemplateOutlet="userMenu" />
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main
+      id="main"
+      tabindex="-1"
+      class="flex flex-1 flex-col px-4 py-6 focus:outline-none sm:px-6 lg:px-8"
+    >
+      <router-outlet />
+    </main>
+
+    <footer
+      class="flex flex-col gap-1 border-t border-stone-200 px-4 py-4 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
+    >
+      <p>
+        © {{ year }} <span class="font-medium text-stone-900">Back Office</span>. All rights
+        reserved.
+      </p>
+      <p class="flex flex-row items-center gap-1.5">
+        Built with <app-icon name="heart" class="size-4 text-pink-500" /> by
+        <span class="font-medium text-stone-900">Achraf</span>
+      </p>
+    </footer>
+  </div>
 </div>
+
+<!-- the same menu, used by the sidebar user button and the top-right avatar -->
+<ng-template #userMenu>
+  <div class="flex flex-row items-center gap-3 px-3 py-2.5">
+    <span
+      class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800"
+      >{{ initials() }}</span
+    >
+    <div class="flex min-w-0 flex-col">
+      <p class="truncate text-sm font-semibold text-stone-900">{{ displayName() }}</p>
+      <p class="truncate text-xs text-stone-500">{{ user()?.email }}</p>
+    </div>
+  </div>
+  @if (user()?.userRole; as role) {
+    <div class="flex flex-row px-3 pb-1">
+      <span
+        class="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-stone-600"
+        >{{ role }}</span
+      >
+    </div>
+  }
+  <div class="h-px bg-stone-100" role="separator"></div>
+  <button
+    type="button"
+    class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+    (click)="logout()"
+  >
+    <app-icon name="log-out" class="size-4" />
+    Log out
+  </button>
+</ng-template>

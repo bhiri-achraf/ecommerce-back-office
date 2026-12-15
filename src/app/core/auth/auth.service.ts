@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, finalize, map, shareReplay, tap, throwError } from 'rxjs';
 import {
   LoginRequest,
   RegisterRequest,
@@ -18,7 +18,14 @@ export class AuthService {
 
   private readonly token = signal<string | null>(localStorage.getItem(ACCESS_TOKEN_KEY));
 
+  // the refresh that is running now, shared by every request that waits for it
+  private refreshing$: Observable<string> | null = null;
+
   readonly accessToken = this.token.asReadonly();
+
+  // the logged-in user (GET /api/me), loaded by the admin layout
+  private readonly currentUser = signal<UserResponse | null>(null);
+  readonly user = this.currentUser.asReadonly();
   readonly payload = computed(() => readPayload(this.token()));
   readonly isAdmin = computed(() => {
     const role = this.payload()?.role;
@@ -36,7 +43,31 @@ export class AuthService {
   }
 
   me(): Observable<UserResponse> {
-    return this.http.get<UserResponse>('/api/me');
+    return this.http.get<UserResponse>('/api/me').pipe(tap((user) => this.currentUser.set(user)));
+  }
+
+  // Gets a new access token with the refresh token, and returns it.
+  // The backend accepts each refresh token only ONE time (it gives a new one each time).
+  // So if 3 requests get a 401 together, they must share the same refresh call:
+  // 3 calls would send the same old token 3 times, and 2 of them would fail.
+  refresh(): Observable<string> {
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+    if (!refreshToken) {
+      return throwError(() => new Error('No refresh token'));
+    }
+    if (!this.refreshing$) {
+      this.refreshing$ = this.http.post<TokenResponse>('/api/auth/refresh', { refreshToken }).pipe(
+        tap((tokens) => this.saveTokens(tokens)),
+        map((tokens) => tokens.accessToken),
+        finalize(() => (this.refreshing$ = null)),
+        shareReplay(1),
+      );
+    }
+    return this.refreshing$;
+  }
+
+  hasRefreshToken(): boolean {
+    return localStorage.getItem(REFRESH_TOKEN_KEY) !== null;
   }
 
   logout(): void {
@@ -58,6 +89,7 @@ export class AuthService {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     this.token.set(null);
+    this.currentUser.set(null);
   }
 
   private saveTokens(tokens: TokenResponse): void {

@@ -1,0 +1,48 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns"
+  title="Tags"
+  description="Short labels customers can filter by."
+  searchPlaceholder="Search tags…"
+  noun="tags"
+  nounOne="tag"
+  emptyIcon="tag"
+  emptyText="Summer, cotton, bestseller…"
+  addLink="/tags/new"
+  addLabel="Add tag"
+>
+  <ng-template appCell="label" [appCellOf]="table" let-t>
+    <span class="chip">{{ t.label }}</span>
+  </ng-template>
+
+  <ng-template appCell="slug" [appCellOf]="table" let-t>
+    <span class="text-stone-500">{{ t.slug }}</span>
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-t>
+    <app-row-menu [label]="'Actions for ' + t.label">
+      <a role="menuitem" class="menu-item" [routerLink]="['/tags', t.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(t)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this tag?"
+  [message]="'“' + table.pending()?.label + '” will be removed from every product.'"
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

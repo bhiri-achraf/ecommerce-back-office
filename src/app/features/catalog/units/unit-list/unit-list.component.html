@@ -1,0 +1,54 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns"
+  title="Units"
+  description="How products are counted or sold."
+  searchPlaceholder="Search name or code…"
+  noun="units"
+  nounOne="unit"
+  emptyIcon="layers"
+  emptyText="Piece, kilogram, metre…"
+  addLink="/units/new"
+  addLabel="Add unit"
+>
+  <ng-template appCell="label" [appCellOf]="table" let-u>
+    <span class="font-medium text-stone-900">{{ u.label }}</span>
+  </ng-template>
+
+  <ng-template appCell="code" [appCellOf]="table" let-u>
+    <span class="chip font-mono">{{ u.code }}</span>
+  </ng-template>
+
+  <ng-template appCell="minimalQuantity" [appCellOf]="table" let-u>
+    {{ u.minimalQuantity ?? '—' }}
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-u>
+    <app-row-menu [label]="'Actions for ' + u.label">
+      <a role="menuitem" class="menu-item" [routerLink]="['/units', u.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(u)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this unit?"
+  [message]="
+    '“' + table.pending()?.label + '” will be deleted. It is refused if a product uses it.'
+  "
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

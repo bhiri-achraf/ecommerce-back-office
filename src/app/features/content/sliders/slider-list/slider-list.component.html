@@ -1,0 +1,85 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns"
+  title="Sliders"
+  description="The big images at the top of the home page, in this order."
+  searchPlaceholder="Search title or link…"
+  noun="slides"
+  nounOne="slide"
+  emptyIcon="image"
+  emptyText="Add a slide to welcome customers on the home page."
+  addLink="/sliders/new"
+  addLabel="Add slide"
+>
+  <ng-container tableFilters>
+    <select
+      #visible
+      class="filter-select"
+      aria-label="Visibility"
+      (change)="setVisible(visible.value)"
+    >
+      <option value="">All slides</option>
+      <option value="true">Visible</option>
+      <option value="false">Hidden</option>
+    </select>
+  </ng-container>
+
+  <ng-template appCell="title" [appCellOf]="table" let-s>
+    <div class="flex flex-row items-center gap-3">
+      <img
+        [src]="s.imageUrl"
+        alt=""
+        class="h-12 w-28 shrink-0 rounded-md border border-stone-200 object-cover"
+      />
+      <div class="flex min-w-0 flex-col">
+        <span class="font-medium text-stone-900">{{ s.title || 'No title' }}</span>
+        @if (s.description) {
+          <span class="line-clamp-1 text-xs text-stone-500">{{ s.description }}</span>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="link" [appCellOf]="table" let-s>
+    <span class="text-stone-500">{{ s.linkUrl || '—' }}</span>
+  </ng-template>
+
+  <ng-template appCell="position" [appCellOf]="table" let-s>
+    {{ s.position }}
+  </ng-template>
+
+  <ng-template appCell="visible" [appCellOf]="table" let-s>
+    @if (s.visible) {
+      <span class="badge badge-green">Visible</span>
+    } @else {
+      <span class="badge badge-stone">Hidden</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-s>
+    <app-row-menu [label]="'Actions for slide ' + (s.title || s.id)">
+      <a role="menuitem" class="menu-item" [routerLink]="['/sliders', s.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(s)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this slide?"
+  message="The slide leaves the home page for good."
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

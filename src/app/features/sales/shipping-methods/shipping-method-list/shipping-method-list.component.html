@@ -1,0 +1,72 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns"
+  title="Shipping methods"
+  description="The delivery choices at checkout."
+  searchPlaceholder="Search…"
+  noun="methods"
+  nounOne="method"
+  emptyIcon="truck"
+  emptyText="Customers need at least one way to get their order."
+  addLink="/shipping-methods/new"
+  addLabel="Add shipping method"
+>
+  <ng-container tableFilters>
+    <select #active class="filter-select" aria-label="Status" (change)="setActive(active.value)">
+      <option value="">All methods</option>
+      <option value="true">Active</option>
+      <option value="false">Off</option>
+    </select>
+  </ng-container>
+
+  <ng-template appCell="label" [appCellOf]="table" let-m>
+    <span class="font-medium text-stone-900">{{ m.label }}</span>
+  </ng-template>
+
+  <ng-template appCell="price" [appCellOf]="table" let-m>
+    <span class="whitespace-nowrap tabular-nums">{{ money(m.price) }}</span>
+  </ng-template>
+
+  <ng-template appCell="freeAbove" [appCellOf]="table" let-m>
+    <span class="whitespace-nowrap tabular-nums">{{ money(m.freeAbove) }}</span>
+  </ng-template>
+
+  <ng-template appCell="active" [appCellOf]="table" let-m>
+    @if (m.active) {
+      <span class="badge badge-green">Active</span>
+    } @else {
+      <span class="badge badge-stone">Off</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-m>
+    <app-row-menu [label]="'Actions for ' + m.label">
+      <a role="menuitem" class="menu-item" [routerLink]="['/shipping-methods', m.id, 'edit']">
+        <app-icon name="pencil" class="size-4" /> Edit
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+        (click)="table.ask(m)"
+      >
+        <app-icon name="trash" class="size-4" /> Delete
+      </button>
+    </app-row-menu>
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Delete this shipping method?"
+  [message]="
+    '“' +
+    table.pending()?.label +
+    '” will be deleted. It is refused if an order used it: turn it off instead.'
+  "
+  (confirm)="remove()"
+  (cancel)="table.cancel()"
+/>

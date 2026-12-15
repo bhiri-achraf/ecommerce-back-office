@@ -1,0 +1,114 @@
+<app-stat-cards [cards]="cards()" />
+
+<app-data-table
+  [state]="table"
+  [columns]="columns()"
+  title="Users"
+  description="Customers and admins. New accounts come from the register page."
+  searchPlaceholder="Search name, email, phone…"
+  noun="users"
+  nounOne="user"
+  emptyIcon="customers"
+  emptyText="People who create an account show here."
+>
+  <ng-container tableFilters>
+    <select #role class="filter-select" aria-label="Role" (change)="setRole(role.value)">
+      <option value="">All roles</option>
+      @for (r of roles; track r.value) {
+        <option [value]="r.value">{{ r.label }}</option>
+      }
+    </select>
+    <select #active class="filter-select" aria-label="Account" (change)="setActive(active.value)">
+      <option value="">All accounts</option>
+      <option value="true">Active</option>
+      <option value="false">Turned off</option>
+    </select>
+    <select
+      #verified
+      class="filter-select"
+      aria-label="Email"
+      (change)="setVerified(verified.value)"
+    >
+      <option value="">Any email</option>
+      <option value="true">Verified</option>
+      <option value="false">Not verified</option>
+    </select>
+  </ng-container>
+
+  <ng-template appCell="username" [appCellOf]="table" let-u>
+    <div class="flex flex-row items-center gap-3">
+      <span
+        class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800"
+        >{{ initials(u) }}</span
+      >
+      <div class="flex min-w-0 flex-col">
+        <span class="font-medium text-stone-900">
+          {{ u.username }}
+          @if (u.id === me()?.id) {
+            <span class="text-xs font-normal text-stone-400">(you)</span>
+          }
+        </span>
+        <span class="truncate text-xs text-stone-500">{{ u.email }}</span>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template appCell="phone" [appCellOf]="table" let-u>
+    <span class="whitespace-nowrap">{{ u.phoneNumber || '—' }}</span>
+  </ng-template>
+
+  <ng-template appCell="role" [appCellOf]="table" let-u>
+    @switch (u.userRole) {
+      @case ('SUPERADMIN') {
+        <span class="badge badge-brand">Super admin</span>
+      }
+      @case ('ADMIN') {
+        <span class="badge badge-brand">Admin</span>
+      }
+      @default {
+        <span class="badge badge-stone">Customer</span>
+      }
+    }
+  </ng-template>
+
+  <ng-template appCell="verified" [appCellOf]="table" let-u>
+    @if (u.emailVerifiedAt) {
+      <span class="badge badge-green">Verified</span>
+    } @else {
+      <span class="badge badge-amber">Not verified</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="active" [appCellOf]="table" let-u>
+    @if (u.active) {
+      <span class="badge badge-green">Active</span>
+    } @else {
+      <span class="badge badge-stone">Off</span>
+    }
+  </ng-template>
+
+  <ng-template appCell="actions" [appCellOf]="table" let-u>
+    @if (u.active && u.id !== me()?.id) {
+      <app-row-menu [label]="'Actions for ' + u.username">
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item text-red-700 hover:bg-red-50 hover:text-red-800"
+          (click)="table.ask(u)"
+        >
+          <app-icon name="x" class="size-4" /> Turn off account
+        </button>
+      </app-row-menu>
+    }
+  </ng-template>
+</app-data-table>
+
+<app-confirm-dialog
+  [open]="!!table.pending()"
+  [busy]="table.busy()"
+  title="Turn off this account?"
+  [message]="table.pending()?.username + ' will not be able to log in. Their orders are kept.'"
+  confirmLabel="Turn off"
+  (confirm)="deactivate()"
+  (cancel)="table.cancel()"
+/>
