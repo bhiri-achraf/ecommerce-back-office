@@ -17,7 +17,7 @@ export interface TokenResponse {
   refreshToken: string;
 }
 
-export type UserRole = 'SUPERADMIN' | 'ADMIN' | 'CLIENT';
+export type UserRole = 'SUPERADMIN' | 'ADMIN' | 'VIEWER' | 'CLIENT';
 
 export interface UserResponse {
   id: number;

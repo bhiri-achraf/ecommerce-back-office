@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  inject,
   input,
   signal,
   viewChild,
 } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
+import { AuthService } from '../../core/auth/auth.service';
 
 /**
  * The "⋮" button at the end of a row; its items go inside:
@@ -24,6 +26,7 @@ import { IconComponent } from '../icon/icon.component';
     '(window:resize)': 'close()',
   },
   template: `
+    @if (!readOnly()) {
     <button
       #button
       type="button"
@@ -47,10 +50,13 @@ import { IconComponent } from '../icon/icon.component';
     >
       <ng-content />
     </div>
+    }
   `,
 })
 export class RowMenuComponent {
   readonly label = input('Actions');
+  // the read-only demo account gets no edit / delete menu
+  protected readonly readOnly = inject(AuthService).readOnly;
   protected readonly open = signal(false);
   protected readonly top = signal(0);
   protected readonly right = signal(0);

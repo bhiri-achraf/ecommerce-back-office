@@ -58,7 +58,14 @@
     </button>
   </form>
 
-  <p class="text-center text-sm text-stone-500">
-    Don't have an account? <a routerLink="/auth/register" class="link">Sign up</a>
-  </p>
+  <div class="flex flex-col gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-600">
+    <p>
+      Just looking? Sign in with the read-only demo account:
+      <span class="font-medium text-stone-900">{{ demo.email }}</span> /
+      <span class="font-medium text-stone-900">{{ demo.password }}</span>
+    </p>
+    <button type="button" class="btn-dark self-start" [disabled]="loading()" (click)="useDemo()">
+      Try the demo
+    </button>
+  </div>
 </section>

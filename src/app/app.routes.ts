@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthLayoutComponent } from './Layout/authLayout/auth.layout.component';
 import { AdminLayoutComponent } from './Layout/adminLayout/admin.layout.component';
-import { adminGuard, guestGuard } from './core/auth/auth.guards';
+import { adminGuard, guestGuard, writeGuard } from './core/auth/auth.guards';
 
 const comingSoon = () =>
   import('./shared/pages/coming-soon/coming-soon.component').then((m) => m.ComingSoonComponent);
@@ -18,12 +18,8 @@ export const routes: Routes = [
         title: 'Log in',
         loadComponent: () => import('./auth/login/login.component').then((m) => m.LoginComponent),
       },
-      {
-        path: 'register',
-        title: 'Create an account',
-        loadComponent: () =>
-          import('./auth/register/register.component').then((m) => m.RegisterComponent),
-      },
+      // sign-up is closed on the public demo: accounts are made by a SUPERADMIN
+      { path: 'register', redirectTo: 'login' },
       {
         path: 'forgot-password',
         title: 'Forgot password',
@@ -65,6 +61,7 @@ export const routes: Routes = [
       },
       {
         path: 'products/new',
+        canActivate: [writeGuard],
         title: 'Add product',
         loadComponent: () =>
           import('./features/catalog/products/product-form/product-form.component').then(
@@ -73,6 +70,7 @@ export const routes: Routes = [
       },
       {
         path: 'products/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit product',
         loadComponent: () =>
           import('./features/catalog/products/product-form/product-form.component').then(
@@ -89,6 +87,7 @@ export const routes: Routes = [
       },
       {
         path: 'categories/new',
+        canActivate: [writeGuard],
         title: 'Add category',
         loadComponent: () =>
           import('./features/catalog/categories/category-form/category-form.component').then(
@@ -97,6 +96,7 @@ export const routes: Routes = [
       },
       {
         path: 'categories/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit category',
         loadComponent: () =>
           import('./features/catalog/categories/category-form/category-form.component').then(
@@ -113,6 +113,7 @@ export const routes: Routes = [
       },
       {
         path: 'attributes/new',
+        canActivate: [writeGuard],
         title: 'Add attribute',
         loadComponent: () =>
           import('./features/catalog/attributes/attribute-form/attribute-form.component').then(
@@ -121,6 +122,7 @@ export const routes: Routes = [
       },
       {
         path: 'attributes/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit attribute',
         loadComponent: () =>
           import('./features/catalog/attributes/attribute-form/attribute-form.component').then(
@@ -137,6 +139,7 @@ export const routes: Routes = [
       },
       {
         path: 'units/new',
+        canActivate: [writeGuard],
         title: 'Add unit',
         loadComponent: () =>
           import('./features/catalog/units/unit-form/unit-form.component').then(
@@ -145,6 +148,7 @@ export const routes: Routes = [
       },
       {
         path: 'units/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit unit',
         loadComponent: () =>
           import('./features/catalog/units/unit-form/unit-form.component').then(
@@ -161,6 +165,7 @@ export const routes: Routes = [
       },
       {
         path: 'tags/new',
+        canActivate: [writeGuard],
         title: 'Add tag',
         loadComponent: () =>
           import('./features/catalog/tags/tag-form/tag-form.component').then(
@@ -169,6 +174,7 @@ export const routes: Routes = [
       },
       {
         path: 'tags/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit tag',
         loadComponent: () =>
           import('./features/catalog/tags/tag-form/tag-form.component').then(
@@ -194,6 +200,7 @@ export const routes: Routes = [
       },
       {
         path: 'shipping-methods/new',
+        canActivate: [writeGuard],
         title: 'Add shipping method',
         loadComponent: () =>
           import('./features/sales/shipping-methods/shipping-method-form/shipping-method-form.component').then(
@@ -202,6 +209,7 @@ export const routes: Routes = [
       },
       {
         path: 'shipping-methods/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit shipping method',
         loadComponent: () =>
           import('./features/sales/shipping-methods/shipping-method-form/shipping-method-form.component').then(
@@ -218,6 +226,7 @@ export const routes: Routes = [
       },
       {
         path: 'coupons/new',
+        canActivate: [writeGuard],
         title: 'Add coupon',
         loadComponent: () =>
           import('./features/sales/coupons/coupon-form/coupon-form.component').then(
@@ -226,6 +235,7 @@ export const routes: Routes = [
       },
       {
         path: 'coupons/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit coupon',
         loadComponent: () =>
           import('./features/sales/coupons/coupon-form/coupon-form.component').then(
@@ -250,6 +260,7 @@ export const routes: Routes = [
       },
       {
         path: 'sliders/new',
+        canActivate: [writeGuard],
         title: 'Add slide',
         loadComponent: () =>
           import('./features/content/sliders/slider-form/slider-form.component').then(
@@ -258,6 +269,7 @@ export const routes: Routes = [
       },
       {
         path: 'sliders/:id/edit',
+        canActivate: [writeGuard],
         title: 'Edit slide',
         loadComponent: () =>
           import('./features/content/sliders/slider-form/slider-form.component').then(

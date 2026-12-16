@@ -242,6 +242,15 @@
       tabindex="-1"
       class="flex flex-1 flex-col px-4 py-6 focus:outline-none sm:px-6 lg:px-8"
     >
+      @if (readOnly()) {
+        <p
+          class="mb-6 flex flex-row items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          role="status"
+        >
+          <app-icon name="eye" class="size-4 shrink-0" />
+          Demo account: you can look around, but changes are turned off.
+        </p>
+      }
       <router-outlet />
     </main>
 

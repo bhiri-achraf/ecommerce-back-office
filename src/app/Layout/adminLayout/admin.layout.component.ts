@@ -56,6 +56,7 @@ export class AdminLayoutComponent {
   private readonly openGroups = signal<Set<string>>(new Set());
 
   protected readonly user = this.auth.user;
+  protected readonly readOnly = this.auth.readOnly;
   protected readonly displayName = computed(() => this.user()?.username || 'Admin');
   protected readonly initials = computed(() =>
     this.displayName()
