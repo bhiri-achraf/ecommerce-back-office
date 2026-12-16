@@ -18,9 +18,10 @@ export class LoginComponent {
   // ?returnUrl=/orders in the URL (the guard adds it)
   readonly returnUrl = input<string>();
 
+  // filled with the public demo account, so a visitor only clicks "Sign in"
   protected readonly form = inject(NonNullableFormBuilder).group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
+    email: [DEMO_ACCOUNT.email, [Validators.required, Validators.email]],
+    password: [DEMO_ACCOUNT.password, Validators.required],
   });
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
