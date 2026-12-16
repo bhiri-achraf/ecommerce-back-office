@@ -31,6 +31,10 @@ export class AuthService {
     const role = this.payload()?.role;
     return role === 'ADMIN' || role === 'SUPERADMIN';
   });
+  // the demo account: it sees every admin page, but the backend refuses its changes
+  readonly readOnly = computed(() => this.payload()?.role === 'VIEWER');
+  // who may open the back office at all
+  readonly canEnter = computed(() => this.isAdmin() || this.readOnly());
 
   login(request: LoginRequest): Observable<TokenResponse> {
     return this.http

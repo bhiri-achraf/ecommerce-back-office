@@ -5,6 +5,7 @@ import {
   TemplateRef,
   computed,
   contentChildren,
+  inject,
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -12,6 +13,7 @@ import { IconComponent, IconName } from '../icon/icon.component';
 import { CellContext, CellDirective } from './cell.directive';
 import { TableState } from './table-state';
 import { TableColumn } from './table.models';
+import { AuthService } from '../../core/auth/auth.service';
 
 /**
  * The shared list card: title + search, filters + "Add" button, the table, and the pages at the bottom.
@@ -37,6 +39,9 @@ export class DataTableComponent<T extends { id: number }> {
   readonly emptyText = input('');
   readonly addLink = input('');
   readonly addLabel = input('');
+  // the read-only demo account sees no "Add" button
+  private readonly readOnly = inject(AuthService).readOnly;
+  protected readonly canAdd = computed(() => !!this.addLink() && !this.readOnly());
 
   protected readonly sizes = [10, 20, 50];
   private readonly cells = contentChildren(CellDirective<T>);
